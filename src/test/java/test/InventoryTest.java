@@ -32,8 +32,8 @@ class InventoryTest {
 	}
 	@Test
 	 public void testRemoveExistingItem() {
-		inventory.getBackpack().put(item1, 2);
-		inventory.getBackpack().put(item2, 3);
+		inventory.addItem(item1, 2);
+		inventory.addItem(item2, 3);
        Item itemToRemove = item1;
        int initialSize = inventory.getBackpack().size();
        inventory.removeItem(itemToRemove, 1); 
@@ -44,8 +44,8 @@ class InventoryTest {
     }
 	@Test
 	public void testRemoveNotExixtingItem() {
-		 inventory.getBackpack().put(item1, 2);
-		 inventory.getBackpack().put(item2, 3);
+		 inventory.addItem(item1, 2);
+		 inventory.addItem(item2, 3);
     	int initialSize = inventory.getBackpack().size();
         Item nonExistingItem = new Item("NonExistingItem", 1, true); 
         initialSize = inventory.getBackpack().size();
@@ -69,4 +69,23 @@ class InventoryTest {
     	assertEquals(inventory.getQuantity(item1),1);
 	}
 
+	@Test
+	void rejectsInvalidQuantitiesAndKeepsWeightConsistent() {
+		assertFalse(inventory.addItem(item1, 0));
+		assertFalse(inventory.addItem(item1, -1));
+		assertEquals(0, inventory.getWeight());
+		assertTrue(inventory.addItem(item1, 2));
+		assertFalse(inventory.removeItem(item1, 3));
+		assertFalse(inventory.removeItem(item1, 0));
+		assertEquals(6, inventory.getWeight());
+		assertTrue(inventory.removeItem(item1, 2));
+		assertEquals(0, inventory.getWeight());
+	}
+
+	@Test
+	void rejectsItemsThatExceedCapacityWithoutChangingInventory() {
+		assertFalse(inventory.addItem(item2, 6));
+		assertFalse(inventory.findItem(item2));
+		assertEquals(0, inventory.getWeight());
+	}
 }

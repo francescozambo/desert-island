@@ -32,6 +32,8 @@ public class PlayerTest {
 	        initialRoom = new Room("Initial Room");
 	        newRoom = new Room("New Room");
 	        weapon = new Weapon("Knife",10,true,20);
+	        item = new Item("Stone",1,true);
+	        food = new Food("steak", 1, true, 6);
 	    }
 
 	    @Test
@@ -49,12 +51,6 @@ public class PlayerTest {
 			assertEquals(player.getMap(mapPosition),mapString+" ");
 		}
 	    
-	    @BeforeEach
-	    public void setUp1() {
-	        player = new Player("Player test",100,10);
-	        item = new Item("Stone",1,true);
-	    }
-	    
 	    @Test
 	    public void testThrowStoneWith0Stone(){
 	    	
@@ -65,6 +61,7 @@ public class PlayerTest {
 	       
 	      
 	    }
+	    @Test
 	    public void testThrowStoneWithOneStone(){
 	    	
 		        
@@ -76,6 +73,7 @@ public class PlayerTest {
 		       
 		      
 		    }
+	    @Test
 	    public void testThrowStoneWithMultipleStone(){
 	    
 		       
@@ -86,12 +84,6 @@ public class PlayerTest {
 		      
 		    }
 	    
-	    @BeforeEach
-	    public void setUp2() {
-	        player = new Player("testCharacter", 100, 10);
-	        food = new Food("steak", 1, true, 6);
-	    }
-
 	    @Test
 	    public void testCureWithFood() {							//caso si abbia cibo nell'inventario;
 	        player.getInventory().addItem(food, 1);
@@ -118,6 +110,20 @@ public class PlayerTest {
 	    public void testSetWeapon() {
 	    	player.setWeapon(weapon);
 	    	assertEquals(player.getDamage(),weapon.getDamage());
+	    }
+
+	    @Test
+	    public void cureConsumesOnlyOneFoodItem() {
+	        Food secondFood = new Food("crab", 1, true, 5);
+	        player.getInventory().addItem(food, 2);
+	        player.getInventory().addItem(secondFood, 1);
+	        player.removeHealth(20);
+
+	        player.cure();
+
+	        assertEquals(86, player.getHealth());
+	        assertEquals(1, player.getInventory().getQuantity(food));
+	        assertEquals(1, player.getInventory().getQuantity(secondFood));
 	    }
 	    
 	}

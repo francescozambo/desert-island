@@ -4,6 +4,7 @@ import java.util.HashMap;
 //import java.util.Iterator;
 
 public class Room implements Serializable{
+	private static final long serialVersionUID = -7202132081924455805L;
 	private String idRoom;
 	private HashMap<Item,Integer> roomItem; 
 	private HashMap<String, Room> connectedRoom;
@@ -48,9 +49,12 @@ public class Room implements Serializable{
 		return false;
 	}
 /*/
-	public void addItem(Item x, int quantity) {
-		
+	public boolean addItem(Item x, int quantity) {
+		if (x == null || quantity <= 0) {
+			return false;
+		}
 		roomItem.put(x, roomItem.getOrDefault(x, 0) + quantity);
+		return true;
 		//getOrDefault metodo che viene utilizzato per ottenere il 
 		//valore associato a una chiave specificata, oppure un valore di default se la chiave non è presente nella mappa
 		/*
@@ -60,15 +64,20 @@ public class Room implements Serializable{
 			roomItem.put(x,roomItem.get(x)+quantity);
 		*/
 	}
-	public void removeItem(Item x, int quantity) {
-		if (findItem(x)) {
-			int currentQuantity = roomItem.get(x);
-			if (currentQuantity <= quantity) {
-				roomItem.remove(x);
-			} else {
-				roomItem.put(x, currentQuantity - quantity);
-			}
-		}																	
+	public boolean removeItem(Item x, int quantity) {
+		if (x == null || quantity <= 0) {
+			return false;
+		}
+		int currentQuantity = roomItem.getOrDefault(x, 0);
+		if (currentQuantity < quantity) {
+			return false;
+		}
+		if (currentQuantity == quantity) {
+			roomItem.remove(x);
+		} else {
+			roomItem.put(x, currentQuantity - quantity);
+		}
+		return true;
 	}
 
 	public void showItems() {										//stampa gli oggetti nella stanza
