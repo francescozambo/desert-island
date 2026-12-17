@@ -1,41 +1,60 @@
 package main;
 import java.io.*;
+import java.util.Arrays;
+import java.nio.file.Path;
 import java.util.Scanner;
 
 public class Game {
-	DesertIsland island=null; 
-	Player player=null; 
-	Story story = new Story();
-	Game(){																//Costruttore nuova partita;
+	private static final String SAVE_FILE = "file.txt";
+	DesertIsland island;
+	Player player;
+	private final Story story;
+	private final Scanner scanner;
+
+	Game() {
+		this(new Scanner(System.in));
+	}
+
+	Game(Scanner scanner) {
+		this.scanner = scanner;
+		this.story = new Story(scanner);
 		island = new DesertIsland();
 		System.out.println("What's your name?");
-		Scanner scanner = new Scanner (System.in);
 		String x = scanner.nextLine();
 		player = new Player(x, 100, 10);
 		story.beginnin(player.getIdCharacter());
 		player.movePlayer(island.getStartRoom());
-		
 	}
-	Game(int x) throws IOException, ClassNotFoundException{				//Costruttore gioco "caricato"
-			FileInputStream file = new FileInputStream("file.txt");
-			ObjectInputStream input = new ObjectInputStream(file);
-			island = (DesertIsland)input.readObject();
-			player = (Player) input.readObject();
+
+	Game(int x) throws IOException, ClassNotFoundException {
+		this(x, new Scanner(System.in));
 	}
-	Game(int x, int y){												//Costruttore gioco caso eliminazione file di salvataggio
-		deleteFile("file.txt");
+
+	Game(int x, Scanner scanner) throws IOException, ClassNotFoundException {
+		this.scanner = scanner;
+		this.story = new Story(scanner);
+		loadGame();
+	}
+
+	Game(int x, int y) {
+		this(x, y, new Scanner(System.in));
+	}
+
+	Game(int x, int y, Scanner scanner) {
+		this.scanner = scanner;
+		this.story = new Story(scanner);
+		deleteFile(SAVE_FILE);
 	}
 	
-	public void play() throws IOException{									//esegue le azioni associate ai comandi
-		Scanner scanner = new Scanner(System.in);
+	public void play() throws IOException, ClassNotFoundException {
         boolean playing = true;
         displayCommands();
-        while (playing) {
+        while (playing && scanner.hasNextLine()) {
             Room currentRoom = player.getLocation();
             System.out.println("\nYou are in " + currentRoom.getIdRoom());
             System.out.print("> ");
             String command = scanner.nextLine().trim().toLowerCase();
-            String words[] = splitCommand(command);
+            String[] words = splitCommand(command);
             if(words.length==1) {
                 playing =process1WordCommand(currentRoom, words);
             }
@@ -68,7 +87,6 @@ public class Game {
 
     }
         System.out.print("GAME OVER\n");
-        scanner.close();
 	}
 	
 	private void printStatusGame() {																		//Stampa le informazioni del giocatore
@@ -79,15 +97,13 @@ public class Game {
 	}
 	
 	private void saveGame() throws IOException {
-		try {
-			FileOutputStream file = new FileOutputStream("file.txt");
-			ObjectOutputStream output = new ObjectOutputStream(file);
-			output.writeObject(island);
-			output.writeObject(player);
-		} catch (FileNotFoundException e) {
-			e.printStackTrace();
-		}
-		
+		GameSave.save(Path.of(SAVE_FILE), island, player);
+	}
+
+	private void loadGame() throws IOException, ClassNotFoundException {
+		GameSave.State state = GameSave.load(Path.of(SAVE_FILE));
+		island = state.island();
+		player = state.player();
 	}
 	
 	public static void deleteFile(String filePath) {												//elimina i file del gioco
@@ -117,11 +133,12 @@ public class Game {
         System.out.println("interact --> Interact with an NPC");
         System.out.println("exit --> Quit the game");
         System.out.println("save --> save the game");
+        System.out.println("load --> load the last saved game");
         System.out.println("help --> show commands");
         
     }
 	
-	private boolean process1WordCommand(Room currentRoom,String words[]) throws IOException {
+	private boolean process1WordCommand(Room currentRoom,String words[]) throws IOException, ClassNotFoundException {
 		switch (words[0]){
         case "look":
             currentRoom.showItems();
@@ -203,6 +220,11 @@ public class Game {
         	System.out.println("GAME SAVED");
         	printStatusGame();
         	break;
+		case "load":
+			loadGame();
+			System.out.println("GAME LOADED");
+			printStatusGame();
+			break;
         default:
             System.out.println("Invalid command, try again.");
             displayCommands();
@@ -231,15 +253,14 @@ public class Game {
             }
         	}	
         break;
-        case "use":
-        	Item x = player.getInventory().getItemById(words[1]);
-        	if(player.getInventory().findItem(x)==true){
-        		x.useItem(player);
-        	}
-		else {
-			System.out.println("You don't have that item");
-		}
-		break;
+		case "use":
+			Item item = player.getInventory().getItemById(words[1]);
+			if (item == null) {
+				System.out.println("You don't have that item.");
+			} else {
+				item.useItem(player);
+			}
+			break;
         default:
             System.out.println("Invalid command, try again.");
             displayCommands();
@@ -250,76 +271,92 @@ public class Game {
 	private boolean process3WordCommand(Room currentRoom,String words[]) {
     	try {
             switch(words[0]) {
-            case "pickup":
-                String itemNameToPick = words[1];
-                Item itemFound= player.getLocation().getItemById(itemNameToPick);
-                	if(itemFound!=null) {
-                        int quantityToPick = Integer.parseInt(words[2]);
-                        if (currentRoom.getRoomItems().get(itemFound) >= quantityToPick) {
-                        	
-                            if(player.getInventory().isFull(itemFound.getWeight()*quantityToPick)==false) {
-                           
-                            currentRoom.removeItem(itemFound, quantityToPick);
-                            }
-                            player.getInventory().addItem(itemFound, quantityToPick);
-                        } else {
-                            System.out.println("Not enough items in the room.");
-                        }
-                        break;
-                    
-                }
-                else {
-                    System.out.println("Item not found in the room.");
-                }
-                break;
-            	case "drop":
-                String itemNameToDrop = words[1];
-                Item itemDropped = player.getInventory().getItemById(itemNameToDrop);
-                    if (itemDropped!=null) {
-                        int quantityToDrop = Integer.parseInt(words[2]);
-                        if(player.getInventory().getQuantity(itemDropped)>=quantityToDrop) {
-                        player.getInventory().removeItem(itemDropped, quantityToDrop);
-                        currentRoom.addItem(itemDropped, quantityToDrop);
-                        }
-                        else {
-                        	System.out.println("you don't have enough item in your inventory:");
-                        }
-                        break;
-                }
-                else{
-                    System.out.println("Item not found in inventory.");
-                }
-                break;
-            default:
-                System.out.println("Invalid command, try again.");
-                displayCommands();
-        }
-        	}
-        	catch(ArrayIndexOutOfBoundsException e){
-        		System.out.println("Invalid command");
-                displayCommands();
-        	}
-        	catch(NumberFormatException e) {
-        		System.out.println("Invalid number format. Please enter a valid number.");
-                displayCommands();
-        	}
+			case "pickup":
+			case "drop":
+				if (words.length < 3) {
+					System.out.println("Invalid command. Use: " + words[0] + " <item name> <quantity>");
+					break;
+				}
+				int quantity = Integer.parseInt(words[words.length - 1]);
+				if (quantity <= 0) {
+					System.out.println("Quantity must be greater than zero.");
+					break;
+				}
+				String itemName = joinWords(words, 1, words.length - 1);
+				if (words[0].equals("pickup")) {
+					pickupItem(currentRoom, itemName, quantity);
+				} else {
+					dropItem(currentRoom, itemName, quantity);
+				}
+				break;
+			case "use":
+				if (words.length < 2) {
+					System.out.println("Invalid command. Use: use <item name>");
+					break;
+				}
+				Item itemToUse = player.getInventory().getItemById(joinWords(words, 1, words.length));
+				if (itemToUse == null) {
+					System.out.println("You don't have that item.");
+				} else {
+					itemToUse.useItem(player);
+				}
+				break;
+			default:
+				System.out.println("Invalid command, try again.");
+				displayCommands();
+			}
+		} catch(NumberFormatException e) {
+			System.out.println("Invalid number format. Please enter a valid number.");
+			displayCommands();
+		}
 		return true;
 	}
-	private static String[] splitCommand(String s) {				//metodo che data una stringa la divide in parole
-		final int maxWord =3;
-		String[] x = s.split(" ");
-		if(x.length<=maxWord) {
-		return x;
+
+	private void pickupItem(Room currentRoom, String itemName, int quantity) {
+		Item item = currentRoom.getItemById(itemName);
+		if (item == null) {
+			System.out.println("Item not found in the room.");
+			return;
 		}
-		else {
-			x= new String[maxWord];
-			for (int i = 0; i < x.length; i++) {
-	            x[i] = " ";
-	        }
-			return x;
+		if (currentRoom.getRoomItems().getOrDefault(item, 0) < quantity) {
+			System.out.println("Not enough items in the room.");
+			return;
 		}
+		if (!player.getInventory().addItem(item, quantity)) {
+			System.out.println("The item is not pickable or exceeds the inventory capacity.");
+			return;
+		}
+		if (!currentRoom.removeItem(item, quantity)) {
+			player.getInventory().removeItem(item, quantity);
+			System.out.println("Could not remove the requested items from the room.");
+			return;
+		}
+		System.out.println("Object added in your inventory.");
 	}
+
+	private void dropItem(Room currentRoom, String itemName, int quantity) {
+		Item item = player.getInventory().getItemById(itemName);
+		if (item == null || player.getInventory().getQuantity(item) < quantity) {
+			System.out.println("You don't have enough of that item.");
+			return;
+		}
+		if (!player.getInventory().removeItem(item, quantity)) {
+			System.out.println("Could not remove that item from your inventory.");
+			return;
+		}
+		currentRoom.addItem(item, quantity);
+		System.out.println("Object dropped in the room.");
 	}
+
+	private static String joinWords(String[] words, int start, int end) {
+		return String.join(" ", Arrays.copyOfRange(words, start, end));
+	}
+
+	static String[] splitCommand(String s) {
+		String trimmed = s.trim();
+		return trimmed.isEmpty() ? new String[] {""} : trimmed.split("\\s+");
+	}
+}
 
 
 

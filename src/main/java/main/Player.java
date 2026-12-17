@@ -71,9 +71,8 @@ public class Player extends Character {
 	}
 	public int throwStone() {
 		Item x=inventory.getItemById("Stone");
-		if(inventory.findItem(x)) {
+		if(x != null && inventory.removeItem(x, 1)) {
 			System.out.println("You throw a stone");
-			inventory.removeItem(x,1);
 			return x.getWeight();
 		}
 		else
@@ -84,17 +83,13 @@ public class Player extends Character {
 		
 	}
 	public void cure() {
-		 for (Item item : getInventory().getBackpack().keySet()) {
-	            if (item instanceof Food) {
-	            	Food x = (Food) item;
-	            	x.useItem(this);
-	            }
-	            else {
-	            	System.out.println("You don't have food");
-	            }
-
-	
+	for (Item item : inventory.getBackpack().keySet()) {
+		if (item instanceof Food) {
+			((Food) item).useItem(this);
+			return;
+		}
 	}
+	System.out.println("You don't have food");
 }
 	public void printStatusPlayer() {									//Stampa le informazioni relative al player
 		System.out.println("MAP PIECE FOUND: "+mapPieces+"/"+nMap);

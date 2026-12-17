@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Random;
 
 public class DesertIsland implements Serializable {
+	private static final long serialVersionUID = 2666200309272843504L;
 	
 	// Create rooms
 	private Room beach;
@@ -78,6 +79,10 @@ public class DesertIsland implements Serializable {
 
     public Room getRandomRoomLocation() {
         return random;
+    }
+
+    public boolean containsRoom(Room room) {
+        return allRooms.contains(room);
     }
 
     public Room getRandomRoom() {

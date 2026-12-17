@@ -1,12 +1,15 @@
 package main;
 import java.util.Random;
-
 import java.util.Scanner;
 
 public class Story {
 	Random random;
-	Scanner in = new Scanner(System.in);
+	private final Scanner in;
 	Story(){
+		this(new Scanner(System.in));
+	}
+	Story(Scanner in){
+		this.in = in;
 		random = new Random();
 		
 	}
@@ -28,6 +31,34 @@ public class Story {
 	}
 	
 	public void firtsInteractionBeach(Player player, NPC npc) {
+		System.out.println("\n                        .  *  .\r\n" + //
+				"              _.-\"\"\"\"\"-._       .\r\n" + //
+				"            .'   _..._   '.\r\n" + //
+				"           /   .'     '.   \\\r\n" + //
+				"\r\n" + //
+				"          |   /  =====  \\   |\r\n" + //
+				"         _|__|___________|__|_\r\n" + //
+				"        [_____________________]\r\n" + //
+				"\r\n" + //
+				"          |   .-.     .-.   |\r\n" + //
+				"          |  ( o )   ( o )  |\r\n" + //
+				"          |   '-'  .  '-'   |\r\n" + //
+				"          |     .-----.     |   ~\r\n" + //
+				"          \\   .'  ___  '.   /  ~ ~\r\n" + //
+				"           '-'-. '---' .-'----(____)\r\n" + //
+				"            /   '-----'   \\\r\n" + //
+				"           /  /|   o   |\\  \\\r\n" + //
+				"          /  / |       | \\  \\\r\n" + //
+				"         (__/  |   o   |  \\__)\r\n" + //
+				"\r\n" + //
+				"               |_______|\r\n" + //
+				"      _        |   |   |        _\r\n" + //
+				"\r\n" + //
+				"     | \\_______|___|___|_______/ |\r\n" + //
+				"  ~  \\___________________________/  ~\r\n" + //
+				"~  ~   ~  ~   ~  ~   ~  ~   ~  ~   ~  ~\r\n" + //
+				"  ~   ~  ~   ~  ~   ~  ~   ~  ~   ~  ~\r\n" + //
+				"\n");
 		if(player.getInventory().findItem(player.getInventory().getItemById("Showel"))==true) {
 			System.out.println(npc.getIdCharacter().toUpperCase()+": Hello stranger! I think i lost my compass...I must had left it somewhere here and was covered by the sand\n"
 					+ "Can you help me find it? We just need to dig up these dunes...Type dig to use the showel");
@@ -49,10 +80,9 @@ public class Story {
 						System.out.println(npc.getIdCharacter().toUpperCase()+": We found the compass...thanks for your help, i'll give you my knife if you have space in your backpack");
 						Item i = new Weapon("Knife",4,true,20);
 
-						if (player.getInventory().isFull(i.getWeight())) {
-                            player.getInventory().addItem(i,1);
-                        } else {
+						if (!player.getInventory().addItem(i, 1)) {
                             player.getLocation().addItem(i, 1);
+                            System.out.println("Your inventory is full; the knife was left in the room.");
                         }
 						//player.getLocation().addItem(i,1);
 					}
@@ -254,7 +284,7 @@ public class Story {
             guess = in.nextLine();
             if (guess.equalsIgnoreCase("Echo")) {
                 System.out.println("The chest opens, revealing the first magical pearl!");
-                player.getInventory().addItem(new Item("Pearl1", 1, true),1);
+                addRewardToInventory(player, new Item("Pearl1", 1, true));
                 findSecondPearl(ds, player, npc);
                 return;
             } else {
@@ -274,7 +304,7 @@ public class Story {
             action = in.nextLine();
             if (action.equalsIgnoreCase("attack")) {
                 System.out.println("You bravely scare the octopus and it retreats. You find the second pearl hidden in the cave.");
-                player.getInventory().addItem(new Item("Pearl2", 1, true),1);
+                addRewardToInventory(player, new Item("Pearl2", 1, true));
                 findThirdPearl(ds, player, npc);
                 return;
             } else {
@@ -292,7 +322,7 @@ public class Story {
             action = in.nextLine();
             if (action.equalsIgnoreCase("grab")) {
                 System.out.println("You successfully grab the final pearl!");
-                player.getInventory().addItem(new Item("Pearl3", 1, true),1);
+                addRewardToInventory(player, new Item("Pearl3", 1, true));
                 completePearlQuest(ds, player, npc);
                 return;
             } else {
@@ -309,6 +339,13 @@ public class Story {
         player.getMapString(npc.interact(), 3);
         System.out.println("YOU WERE GIVEN A MAP PIECE!...It says: " + npc.interact() + "\nYou have now "
                 + player.returnNMapPieces() + "/" + player.returnNTMapPieces() + " Map pieces\n");
+    }
+
+    private void addRewardToInventory(Player player, Item reward) {
+        if (!player.getInventory().addItem(reward, 1)) {
+            player.getLocation().addItem(reward, 1);
+            System.out.println("Your inventory is full; " + reward.getidItem() + " was left in the room.");
+        }
     }
 
 	public void randomEvent(Player player, Room room) {
